@@ -134,38 +134,38 @@ instance HasOffset s => HasOffset (Chars s) where
     offset :: Chars s -> Int
     offset (Chars xs) = offset xs
 
-instance Split Word8 b s => Split Char b (Chars s) where
+instance Split Word8 b s => Split Char (Chars b) (Chars s) where
     {-# INLINE splitN #-}
-    splitN :: Int -> Chars s -> (b, Chars s)
+    splitN :: Int -> Chars s -> (Chars b, Chars s)
     splitN m (Chars xs) =
         let (prefix, rest) = splitN m xs in
-            (prefix, Chars rest)
+            (Chars prefix, Chars rest)
 
     {-# INLINE splitWith #-}
-    splitWith :: (Char -> Bool) -> Chars s -> (b, Chars s)
+    splitWith :: (Char -> Bool) -> Chars s -> (Chars b, Chars s)
     splitWith p (Chars xs) =
         let (prefix, rest) = splitWith (p . review char) xs in
-            (prefix, Chars rest)
+            (Chars prefix, Chars rest)
 
     {-# INLINE splitExact #-}
-    splitExact :: Int -> Chars s -> Maybe (b, Chars s)
+    splitExact :: Int -> Chars s -> Maybe (Chars b, Chars s)
     splitExact m (Chars xs) =
         case splitExact m xs of
             Nothing        -> Nothing
-            Just (ys, zs)  -> Just (ys, Chars zs)
+            Just (ys, zs)  -> Just (Chars ys, Chars zs)
 
     {-# INLINE matchPrefix #-}
-    matchPrefix :: b -> Chars s -> Maybe (Chars s)
-    matchPrefix xs (Chars ys) =
+    matchPrefix :: Chars b -> Chars s -> Maybe (Chars s)
+    matchPrefix (Chars xs) (Chars ys) =
         case matchPrefix xs ys of
             Nothing -> Nothing
             Just zs -> Just (Chars zs)
 
     {-# INLINE splitRemainder #-}
-    splitRemainder :: Chars s -> (b, Chars s)
+    splitRemainder :: Chars s -> (Chars b, Chars s)
     splitRemainder (Chars xs) =
         let (prefix, rest) = splitRemainder xs in
-            (prefix, Chars rest)
+            (Chars prefix, Chars rest)
 
     {-# INLINE dropN #-}
     dropN :: Int -> Chars s -> Chars s
