@@ -21,7 +21,9 @@ module Trisagion.Parsers.Char (
 
     -- * Whitespace parsers.
     spaces,
+    spaces1,
     notSpaces,
+    notSpaces1,
 
     -- * Numeric parsers.
     digit,
@@ -215,10 +217,29 @@ Right ("","")
 spaces :: Split Char b s => Parser s Void b
 spaces = takeWith isSpace
 
+{- | Parser a non-null prefix of whitespace.
+
+=== __Examples:__
+
+>>> parse spaces1 "  123"
+Right ("  ","123")
+
+>>> parse spaces1 "0123"
+Left (Right (ValidationError '0'))
+-}
+{-# INLINE spaces1 #-}
+spaces1 :: Split Char b s => Parser s (InputError :+: ValidationError Char) b
+spaces1 = takeWith1 isSpace
+
 {- | Parse a, possibly null, prefix of non-whitespace characters. -}
 {-# INLINE notSpaces #-}
 notSpaces :: Split Char b s => Parser s Void b
 notSpaces = takeWith (not . isSpace)
+
+{- | Parser a non-null prefix of non-whitespace characters. -}
+{-# INLINE notSpaces1 #-}
+notSpaces1 :: Split Char b s => Parser s (InputError :+: ValidationError Char) b
+notSpaces1 = takeWith1 (not . isSpace)
 
 
 {- | Parse a decimal digit. -}
