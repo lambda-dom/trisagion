@@ -27,8 +27,12 @@ module Trisagion.Parsers.Char (
 
     -- * Numeric parsers.
     digit,
+    octalDigit,
+    hexDigit,
     sign,
     positive,
+    octal,
+    hex,
     integer,
 
     -- * Alphanumeric.
@@ -46,7 +50,7 @@ import Prelude hiding (takeWhile)
 
 -- Base.
 import Data.Bifunctor (Bifunctor (..))
-import Data.Char (isSpace, isDigit, ord, isLetter)
+import Data.Char (isSpace, isDigit, ord, isLetter, isOctDigit, isHexDigit)
 import Data.List (intersperse)
 import Data.Maybe (fromMaybe)
 import Data.Void (Void, absurd)
@@ -242,10 +246,62 @@ notSpaces1 :: Split Char b s => Parser s (InputError :+: ValidationError Char) b
 notSpaces1 = takeWith1 (not . isSpace)
 
 
-{- | Parse a decimal digit. -}
+{- | Parse a decimal digit.
+
+=== __Examples:__
+
+>>> parse digit "0123"
+Right ('0',"123")
+
+>>> parse digit "a123"
+Left (Right (ValidationError 'a'))
+
+>>> parse digit ""
+Left (Left (InputError 1))
+-}
 {-# INLINE digit #-}
 digit :: IStream Char s => Parser s (InputError :+: ValidationError Char) Char
 digit = satisfy isDigit
+
+{- | Parse an octal digit.
+
+=== __Examples:__
+
+>>> parse octalDigit "0123"
+Right ('0',"123")
+
+>>> parse octalDigit "8123"
+Left (Right (ValidationError '8'))
+
+>>> parse octalDigit ""
+Left (Left (InputError 1))
+-}
+{-# INLINE octalDigit #-}
+octalDigit :: IStream Char s => Parser s (InputError :+: ValidationError Char) Char
+octalDigit = satisfy isOctDigit
+
+{- | Parse an hexadecimal digit.
+
+=== __Examples:__
+
+>>> parse hexDigit "0123"
+Right ('0',"123")
+
+>>> parse hexDigit "a123"
+Right ('a',"123")
+
+>>> parse hexDigit "A123"
+Right ('A',"123")
+
+>>> parse hexDigit "g123"
+Left (Right (ValidationError 'g'))
+
+>>> parse hexDigit ""
+Left (Left (InputError 1))
+-}
+{-# INLINE hexDigit #-}
+hexDigit :: IStream Char s => Parser s (InputError :+: ValidationError Char) Char
+hexDigit = satisfy isHexDigit
 
 {- | Parse a number sign.
 
@@ -308,6 +364,81 @@ positive = do
         value :: Int -> Char -> Integer
         -- Returns implementation-dependent garbage for non-decimal digits.
         value n c = fromIntegral (ord c - ord '0') * 10 ^ n
+
+{- | Parse a positive 'Integer' in octal format.
+
+note(s):
+
+    * This parser can construct an arbitrarily large 'Integer' which can cause memory exhaustion.
+
+=== __Examples:__
+
+>>> parse octal "123"
+Right (83,"")
+
+>>> parse octal "1ab"
+Right (1,"ab")
+
+>>> parse octal "00123"
+Right (83,"")
+
+>>> parse octal "abc"
+Left (Right (ValidationError 'a'))
+
+>>> parse octal ""
+Left (Left (InputError 1))
+-}
+{-# INLINEABLE octal #-}
+octal
+    :: (Split Char b s, MonoFoldable Char b)
+    => Parser s (InputError :+: ValidationError Char) Integer
+octal = do
+        digits <- takeWith1 isOctDigit
+        let xs = enumDown (pred (monolength digits)) (monotoList digits)
+        pure $ foldl' (+) 0 $ uncurry value <$> xs
+    where
+        value :: Int -> Char -> Integer
+        -- Returns implementation-dependent garbage for non-octal digits.
+        value n c = fromIntegral (ord c - ord '0') * 8 ^ n
+
+{- | Parse a positive 'Integer' in hexadecimal format.
+
+note(s):
+
+    * This parser can construct an arbitrarily large 'Integer' which can cause memory exhaustion.
+
+=== __Examples:__
+
+>>> parse hex "123"
+Right (291,"")
+
+>>> parse hex "1gh"
+Right (1,"gh")
+
+>>> parse hex "00123"
+Right (291,"")
+
+>>> parse hex "mno"
+Left (Right (ValidationError 'm'))
+
+>>> parse hex ""
+Left (Left (InputError 1))
+-}
+{-# INLINEABLE hex #-}
+hex
+    :: (Split Char b s, MonoFoldable Char b)
+    => Parser s (InputError :+: ValidationError Char) Integer
+hex = do
+        digits <- takeWith1 isHexDigit
+        let xs = enumDown (pred (monolength digits)) (monotoList digits)
+        pure $ foldl' (+) 0 $ uncurry value <$> xs
+    where
+        value :: Int -> Char -> Integer
+        value n c
+            | '0' <= c && c <= '9' = fromIntegral (ord c - ord '0') * 16 ^ n
+            | 'a' <= c && c <= 'f' = (10 + fromIntegral (ord c - ord 'a')) * 16 ^ n
+            -- Returns implementation-dependent garbage for non-hex digits.
+            | otherwise            = (10 + fromIntegral (ord c - ord 'A')) * 16 ^ n
 
 {- | Parse a signed 'Integer' in decimal format.
 
