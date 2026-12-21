@@ -379,9 +379,8 @@ decimal
     :: (Split Char b s, MonoFoldable Char b)
     => Parser s (InputError :+: ValidationError Char) Integer
 decimal = do
-        xs <- digits
-        let ys = enumDownFoldable xs
-        pure $ foldl' (+) 0 $ uncurry value <$> ys
+        xs <- enumDownFoldable <$> digits
+        pure . sum . fmap (uncurry value) $ xs
     where
         value :: Int -> Char -> Integer
         -- Returns implementation-dependent garbage for non-decimal digits.
@@ -415,9 +414,8 @@ octal
     :: (Split Char b s, MonoFoldable Char b)
     => Parser s (InputError :+: ValidationError Char) Integer
 octal = do
-        xs <- octalDigits
-        let ys = enumDownFoldable xs
-        pure $ foldl' (+) 0 $ uncurry value <$> ys
+        xs <- enumDownFoldable <$> octalDigits
+        pure $ sum . fmap (uncurry value) $ xs
     where
         value :: Int -> Char -> Integer
         -- Returns implementation-dependent garbage for non-octal digits.
@@ -451,9 +449,8 @@ hex
     :: (Split Char b s, MonoFoldable Char b)
     => Parser s (InputError :+: ValidationError Char) Integer
 hex = do
-        xs <- hexDigits
-        let ys = enumDownFoldable xs
-        pure $ foldl' (+) 0 $ uncurry value <$> ys
+        xs <- enumDownFoldable <$> hexDigits
+        pure . sum . fmap (uncurry value) $ xs
     where
         value :: Int -> Char -> Integer
         value n c
@@ -470,8 +467,8 @@ signed
 signed p = do
     sgn <- first absurd (fromMaybe Positive <$> optional sign)
     case sgn of
-        Negative -> negate <$> p
         Positive -> p
+        Negative -> negate <$> p
 
 {- | Parse a signed 'Integer' in decimal format.
 
