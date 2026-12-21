@@ -7,6 +7,7 @@ Some list utilities.
 module Trisagion.Utils.List (
     -- * Enumerations.
     enumDown,
+    enumDownFoldable,
 
     -- * Functions.
     splitAtExact,
@@ -16,6 +17,9 @@ module Trisagion.Utils.List (
 -- Imports.
 -- Base.
 import Data.Bifunctor (Bifunctor (..))
+
+-- non-Hackage libraries.
+import Data.MonoFoldable (MonoFoldable (..))
 
 
 {- | Enumerate the elements of a list downwards from @n@ to @0@.
@@ -27,9 +31,26 @@ note(s):
 {-# INLINE enumDown #-}
 enumDown :: Int -> [a] -> [(Int, a)]
 enumDown n
-    | n < 0     = const []
+    | n <  0    = const []
     | n == 0    = zip [0]
     | otherwise = zip [n, pred n .. 0]
+
+{- | Enumerate the elements of a 'MonoFoldable' downwards.
+
+=== __Examples:__
+
+>>> enumDownFoldable ""
+[]
+
+>>> enumDownFoldable "0"
+[(0,'0')]
+
+>>> enumDownFoldable "0123"
+[(3,'0'),(2,'1'),(1,'2'),(0,'3')]
+-}
+{-# INLINE enumDownFoldable #-}
+enumDownFoldable :: MonoFoldable a t => t -> [(Int, a)]
+enumDownFoldable xs = enumDown (pred $ monolength xs) (monotoList xs)
 
 
 {- | Exact version of 'splitAt'.

@@ -68,7 +68,7 @@ import Data.MonoFoldable (MonoFoldable (..))
 
 -- Package.
 import Trisagion.Utils.Either ((:+:))
-import Trisagion.Utils.List (enumDown)
+import Trisagion.Utils.List (enumDownFoldable)
 import Trisagion.IStream (IStream)
 import Trisagion.Split (Split (..))
 import Trisagion.Parser (Parser, throw, catch)
@@ -380,7 +380,7 @@ decimal
     => Parser s (InputError :+: ValidationError Char) Integer
 decimal = do
         xs <- digits
-        let ys = enumDown (pred (monolength xs)) (monotoList xs)
+        let ys = enumDownFoldable xs
         pure $ foldl' (+) 0 $ uncurry value <$> ys
     where
         value :: Int -> Char -> Integer
@@ -416,7 +416,7 @@ octal
     => Parser s (InputError :+: ValidationError Char) Integer
 octal = do
         xs <- octalDigits
-        let ys = enumDown (pred (monolength xs)) (monotoList xs)
+        let ys = enumDownFoldable xs
         pure $ foldl' (+) 0 $ uncurry value <$> ys
     where
         value :: Int -> Char -> Integer
@@ -452,7 +452,7 @@ hex
     => Parser s (InputError :+: ValidationError Char) Integer
 hex = do
         xs <- hexDigits
-        let ys = enumDown (pred (monolength xs)) (monotoList xs)
+        let ys = enumDownFoldable xs
         pure $ foldl' (+) 0 $ uncurry value <$> ys
     where
         value :: Int -> Char -> Integer
