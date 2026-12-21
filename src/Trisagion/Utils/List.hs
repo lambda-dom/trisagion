@@ -31,9 +31,8 @@ note(s):
 {-# INLINE enumDown #-}
 enumDown :: Int -> [a] -> [(Int, a)]
 enumDown n
-    | n <  0    = const []
-    | n == 0    = zip [0]
-    | otherwise = zip [n, pred n .. 0]
+    | n >= 0    = zip [n, pred n .. 0]
+    | otherwise = const []
 
 {- | Enumerate the elements of a 'MonoFoldable' downwards.
 
