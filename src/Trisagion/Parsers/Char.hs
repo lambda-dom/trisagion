@@ -228,7 +228,7 @@ Right ("","")
 spaces :: Split Char b s => Parser s Void b
 spaces = takeWith isSpace
 
-{- | Parser a non-null prefix of whitespace.
+{- | Parse a non-null prefix of whitespace.
 
 === __Examples:__
 
@@ -247,7 +247,7 @@ spaces1 = takeWith1 isSpace
 notSpaces :: Split Char b s => Parser s Void b
 notSpaces = takeWith (not . isSpace)
 
-{- | Parser a non-null prefix of non-whitespace characters. -}
+{- | Parse a non-null prefix of non-whitespace characters. -}
 {-# INLINE notSpaces1 #-}
 notSpaces1 :: Split Char b s => Parser s (InputError :+: ValidationError Char) b
 notSpaces1 = takeWith1 (not . isSpace)
@@ -270,7 +270,7 @@ Left (Left (InputError 1))
 digit :: IStream Char s => Parser s (InputError :+: ValidationError Char) Char
 digit = satisfy isDigit
 
-{- | Parse a non-empty prefix of decimal digits. -}
+{- | Parse a non-null prefix of decimal digits. -}
 {-# INLINE digits #-}
 digits :: Split Char b s => Parser s (InputError :+: ValidationError Char) b
 digits = takeWith1 isDigit
@@ -292,7 +292,7 @@ Left (Left (InputError 1))
 octalDigit :: IStream Char s => Parser s (InputError :+: ValidationError Char) Char
 octalDigit = satisfy isOctDigit
 
-{- | Parse a non-empty prefix of octal digits. -}
+{- | Parse a non-null prefix of octal digits. -}
 {-# INLINE octalDigits #-}
 octalDigits :: Split Char b s => Parser s (InputError :+: ValidationError Char) b
 octalDigits = takeWith1 isOctDigit
@@ -320,7 +320,7 @@ Left (Left (InputError 1))
 hexDigit :: IStream Char s => Parser s (InputError :+: ValidationError Char) Char
 hexDigit = satisfy isHexDigit
 
-{- | Parse a non-empty prefix of hexadecimal digits. -}
+{- | Parse a non-null prefix of hexadecimal digits. -}
 {-# INLINE hexDigits #-}
 hexDigits :: Split Char b s => Parser s (InputError :+: ValidationError Char) b
 hexDigits = takeWith1 isHexDigit

@@ -26,9 +26,10 @@ note(s):
 -}
 {-# INLINE enumDown #-}
 enumDown :: Int -> [a] -> [(Int, a)]
-enumDown n = if n < 0 then const [] else zip ns
-    where
-        ns = if n == 0 then [0] else [n, pred n .. 0]
+enumDown n
+    | n < 0     = const []
+    | n == 0    = zip [0]
+    | otherwise = zip [n, pred n .. 0]
 
 
 {- | Exact version of 'splitAt'.
