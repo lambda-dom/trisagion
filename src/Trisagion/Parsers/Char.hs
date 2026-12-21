@@ -378,9 +378,7 @@ Left (Left (InputError 1))
 decimal
     :: (Split Char b s, MonoFoldable Char b)
     => Parser s (InputError :+: ValidationError Char) Integer
-decimal = do
-        xs <- enumDownFoldable <$> digits
-        pure . sum . fmap (uncurry value) $ xs
+decimal = sum . fmap (uncurry value) . enumDownFoldable <$> digits
     where
         value :: Int -> Char -> Integer
         -- Returns implementation-dependent garbage for non-decimal digits.
@@ -413,9 +411,7 @@ Left (Left (InputError 1))
 octal
     :: (Split Char b s, MonoFoldable Char b)
     => Parser s (InputError :+: ValidationError Char) Integer
-octal = do
-        xs <- enumDownFoldable <$> octalDigits
-        pure $ sum . fmap (uncurry value) $ xs
+octal = sum . fmap (uncurry value) . enumDownFoldable <$> octalDigits
     where
         value :: Int -> Char -> Integer
         -- Returns implementation-dependent garbage for non-octal digits.
@@ -448,9 +444,7 @@ Left (Left (InputError 1))
 hex
     :: (Split Char b s, MonoFoldable Char b)
     => Parser s (InputError :+: ValidationError Char) Integer
-hex = do
-        xs <- enumDownFoldable <$> hexDigits
-        pure . sum . fmap (uncurry value) $ xs
+hex =  sum . fmap (uncurry value) . enumDownFoldable <$> hexDigits
     where
         value :: Int -> Char -> Integer
         value n c
