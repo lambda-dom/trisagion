@@ -5,7 +5,7 @@ Parsers with constraints @'IStream' Char s@.
 -}
 
 module Trisagion.Parsers.Char (
-    -- * Types.
+    -- * Enumerations.
     Newline (..),
     Sign (..),
 
@@ -25,17 +25,23 @@ module Trisagion.Parsers.Char (
     notSpaces,
     notSpaces1,
 
-    -- * Numeric parsers.
+    -- * Digit parsers.
     digit,
+    digits,
     octalDigit,
+    octalDigits,
     hexDigit,
+    hexDigits,
     sign,
-    positive,
+
+    -- * Numeric parsers.
+    decimal,
     octal,
     hex,
+    signed,
     integer,
 
-    -- * Alphanumeric.
+    -- * Alphanumeric parsers.
     letter,
     word,
     identifier,
@@ -51,6 +57,7 @@ import Prelude hiding (takeWhile)
 -- Base.
 import Data.Bifunctor (Bifunctor (..))
 import Data.Char (isSpace, isDigit, ord, isLetter, isOctDigit, isHexDigit)
+import Data.Ix (Ix)
 import Data.List (intersperse)
 import Data.Maybe (fromMaybe)
 import Data.Void (Void, absurd)
@@ -61,7 +68,7 @@ import Data.MonoFoldable (MonoFoldable (..))
 
 -- Package.
 import Trisagion.Utils.Either ((:+:))
-import Trisagion.Utils.List (enumDown)
+import Trisagion.Utils.List (enumDownFoldable)
 import Trisagion.IStream (IStream)
 import Trisagion.Split (Split (..))
 import Trisagion.Parser (Parser, throw, catch)
@@ -81,11 +88,11 @@ data Newline
     = LF                                -- ^ Unix end of line.
     | CR                                -- ^ MacOS end of line. Mainly for backwards compatibility.
     | CRLF                              -- ^ Windows end of line.
-    deriving stock (Eq, Ord, Bounded, Enum, Show)
+    deriving stock (Eq, Ord, Bounded, Enum, Ix, Show)
 
 {- | The sign of a number. -}
 data Sign = Negative | Positive
-    deriving stock (Eq, Ord, Bounded, Enum, Show)
+    deriving stock (Eq, Ord, Bounded, Enum, Ix, Show)
 
 
 {- | The @EscapeError@ error type thrown by the 'escape' parser. -}
@@ -221,7 +228,7 @@ Right ("","")
 spaces :: Split Char b s => Parser s Void b
 spaces = takeWith isSpace
 
-{- | Parser a non-null prefix of whitespace.
+{- | Parse a non-null prefix of whitespace.
 
 === __Examples:__
 
@@ -240,7 +247,7 @@ spaces1 = takeWith1 isSpace
 notSpaces :: Split Char b s => Parser s Void b
 notSpaces = takeWith (not . isSpace)
 
-{- | Parser a non-null prefix of non-whitespace characters. -}
+{- | Parse a non-null prefix of non-whitespace characters. -}
 {-# INLINE notSpaces1 #-}
 notSpaces1 :: Split Char b s => Parser s (InputError :+: ValidationError Char) b
 notSpaces1 = takeWith1 (not . isSpace)
@@ -263,6 +270,11 @@ Left (Left (InputError 1))
 digit :: IStream Char s => Parser s (InputError :+: ValidationError Char) Char
 digit = satisfy isDigit
 
+{- | Parse a non-null prefix of decimal digits. -}
+{-# INLINE digits #-}
+digits :: Split Char b s => Parser s (InputError :+: ValidationError Char) b
+digits = takeWith1 isDigit
+
 {- | Parse an octal digit.
 
 === __Examples:__
@@ -279,6 +291,11 @@ Left (Left (InputError 1))
 {-# INLINE octalDigit #-}
 octalDigit :: IStream Char s => Parser s (InputError :+: ValidationError Char) Char
 octalDigit = satisfy isOctDigit
+
+{- | Parse a non-null prefix of octal digits. -}
+{-# INLINE octalDigits #-}
+octalDigits :: Split Char b s => Parser s (InputError :+: ValidationError Char) b
+octalDigits = takeWith1 isOctDigit
 
 {- | Parse an hexadecimal digit.
 
@@ -302,6 +319,11 @@ Left (Left (InputError 1))
 {-# INLINE hexDigit #-}
 hexDigit :: IStream Char s => Parser s (InputError :+: ValidationError Char) Char
 hexDigit = satisfy isHexDigit
+
+{- | Parse a non-null prefix of hexadecimal digits. -}
+{-# INLINE hexDigits #-}
+hexDigits :: Split Char b s => Parser s (InputError :+: ValidationError Char) b
+hexDigits = takeWith1 isHexDigit
 
 {- | Parse a number sign.
 
@@ -337,29 +359,26 @@ note(s):
 
 === __Examples:__
 
->>> parse positive "123"
+>>> parse decimal "123"
 Right (123,"")
 
->>> parse positive "1ab"
+>>> parse decimal "1ab"
 Right (1,"ab")
 
->>> parse positive "00123"
+>>> parse decimal "00123"
 Right (123,"")
 
->>> parse positive "abc"
+>>> parse decimal "abc"
 Left (Right (ValidationError 'a'))
 
->>> parse positive ""
+>>> parse decimal ""
 Left (Left (InputError 1))
 -}
-{-# INLINEABLE positive #-}
-positive
+{-# INLINEABLE decimal #-}
+decimal
     :: (Split Char b s, MonoFoldable Char b)
     => Parser s (InputError :+: ValidationError Char) Integer
-positive = do
-        digits <- takeWith1 isDigit
-        let xs = enumDown (pred (monolength digits)) (monotoList digits)
-        pure $ foldl' (+) 0 $ uncurry value <$> xs
+decimal = sum . fmap (uncurry value) . enumDownFoldable <$> digits
     where
         value :: Int -> Char -> Integer
         -- Returns implementation-dependent garbage for non-decimal digits.
@@ -392,10 +411,7 @@ Left (Left (InputError 1))
 octal
     :: (Split Char b s, MonoFoldable Char b)
     => Parser s (InputError :+: ValidationError Char) Integer
-octal = do
-        digits <- takeWith1 isOctDigit
-        let xs = enumDown (pred (monolength digits)) (monotoList digits)
-        pure $ foldl' (+) 0 $ uncurry value <$> xs
+octal = sum . fmap (uncurry value) . enumDownFoldable <$> octalDigits
     where
         value :: Int -> Char -> Integer
         -- Returns implementation-dependent garbage for non-octal digits.
@@ -428,10 +444,7 @@ Left (Left (InputError 1))
 hex
     :: (Split Char b s, MonoFoldable Char b)
     => Parser s (InputError :+: ValidationError Char) Integer
-hex = do
-        digits <- takeWith1 isHexDigit
-        let xs = enumDown (pred (monolength digits)) (monotoList digits)
-        pure $ foldl' (+) 0 $ uncurry value <$> xs
+hex =  sum . fmap (uncurry value) . enumDownFoldable <$> hexDigits
     where
         value :: Int -> Char -> Integer
         value n c
@@ -439,6 +452,17 @@ hex = do
             | 'a' <= c && c <= 'f' = (10 + fromIntegral (ord c - ord 'a')) * 16 ^ n
             -- Returns implementation-dependent garbage for non-hex digits.
             | otherwise            = (10 + fromIntegral (ord c - ord 'A')) * 16 ^ n
+
+{- | Given a parser for a (positive) integral @a@, construct a parser for the signed version. -}
+signed
+    :: (IStream Char s, Integral a)
+    => Parser s e a
+    -> Parser s e a
+signed p = do
+    sgn <- first absurd (fromMaybe Positive <$> optional sign)
+    case sgn of
+        Positive -> p
+        Negative -> negate <$> p
 
 {- | Parse a signed 'Integer' in decimal format.
 
@@ -464,11 +488,7 @@ Right (-123,"")
 integer
     :: (Split Char b s, MonoFoldable Char b)
     => Parser s (InputError :+: ValidationError Char) Integer
-integer = do
-    sgn <- first absurd (fromMaybe Positive <$> optional sign)
-    case sgn of
-        Positive -> positive
-        Negative -> negate <$> positive
+integer = signed decimal
 
 
 {- | Parse a single (unicode) letter. -}
@@ -476,7 +496,7 @@ integer = do
 letter :: IStream Char s => Parser s (InputError :+: ValidationError Char) Char
 letter = satisfy isLetter
 
-{- | Parse a word.
+{- | Parse a word, a non-empty prefix of letters.
 
 === __Examples:__
 
