@@ -27,6 +27,12 @@ import Data.MonoFoldable (MonoFoldable (..))
 note(s):
 
   * The resulting list has at most @n + 1@ elements.
+
+=== __Examples:__
+
+>>> enumDown 2 "0123"
+[(2,'0'),(1,'1'),(0,'2')]
+
 -}
 {-# INLINE enumDown #-}
 enumDown :: Int -> [a] -> [(Int, a)]
